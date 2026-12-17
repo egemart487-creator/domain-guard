@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DomainGuard – Güçlü Domain & AdSense Kontrolü</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .loader {
+      width: 48px; height: 48px;
+      border: 4px solid #e0e7ff;
+      border-top-color: #4f46e5;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .fade-in { animation: fadeIn 0.35s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-3xl mx-auto px-4 py-5 flex items-center gap-3">
+      <div class="w-11 h-11 bg-indigo-600 rounded-xl flex items-center justify-center shadow-sm">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-xl font-extrabold text-slate-900">DomainGuard</h1>
+        <p class="text-sm text-slate-500">VirusTotal • Safe Browsing • Spamhaus • Wayback</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-8">
+
+    <!-- Arama -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-6">
+      <label class="block text-sm font-medium text-slate-700 mb-2">Alan adı</label>
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input id="domainInput" type="text" placeholder="ornek.com"
+          class="flex-1 px-4 py-3.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base"
+          onkeydown="if(event.key==='Enter') startCheck()" />
+        <button id="checkBtn" onclick="startCheck()"
+          class="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition disabled:opacity-60">
+          Tara
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div id="loading" class="hidden bg-white rounded-2xl border border-slate-200 p-12 text-center">
+      <div class="loader mx-auto mb-5"></div>
+      <p class="font-semibold text-slate-800">Derin tarama yapılıyor...</p>
+      <p class="text-sm text-slate-500 mt-1">WHOIS • VirusTotal • Safe Browsing • Wayback</p>
+    </div>
+
+    <!-- Hata -->
+    <div id="errorBox" class="hidden bg-red-50 border border-red-200 rounded-2xl p-6 text-center fade-in">
+      <p class="font-semibold text-red-800 mb-1">Hata oluştu</p>
+      <p id="errorText" class="text-red-600 text-sm mb-4"></p>
+      <button onclick="startCheck()" class="px-5 py-2 bg-red-600 text-white rounded-lg text-sm font-medium">Tekrar Dene</button>
+    </div>
+
+    <!-- Sonuç -->
+    <div id="resultBox" class="hidden fade-in space-y-4">
+
+      <!-- Ana kart -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+          <h2 id="resultDomain" class="text-2xl font-extrabold text-slate-900"></h2>
+          <span id="adsenseBadge" class="px-3.5 py-1.5 rounded-full text-sm font-bold"></span>
+        </div>
+        <p id="resultSummary" class="text-slate-600 text-sm leading-relaxed mb-5"></p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+          <div class="flex justify-between py-2 border-b border-slate-100">
+            <span class="text-slate-500">Durum</span>
+            <span id="infoRegistered" class="font-semibold"></span>
+          </div>
+          <div class="flex justify-between py-2 border-b border-slate-100">
+            <span class="text-slate-500">Geçmiş</span>
+            <span id="infoHistory" class="font-semibold"></span>
+          </div>
+          <div class="flex justify-between py-2 border-b border-slate-100">
+            <span class="text-slate-500">Yaş</span>
+            <span id="infoAge" class="font-semibold">—</span>
+          </div>
+          <div class="flex justify-between py-2 border-b border-slate-100">
+            <span class="text-slate-500">Registrar</span>
+            <span id="infoRegistrar" class="font-semibold truncate max-w-[180px]">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Güvenlik -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6">
+        <h3 class="font-bold text-slate-900 mb-4">Güvenlik Kontrolleri</h3>
+        <div class="space-y-3" id="securityList"></div>
+      </div>
+
+      <!-- Wayback -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6">
+        <h3 class="font-bold text-slate-900 mb-3">Wayback Machine</h3>
+        <ul id="waybackList" class="space-y-2 text-sm text-slate-700"></ul>
+      </div>
+
+      <!-- Detaylar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6">
+        <h3 class="font-bold text-slate-900 mb-3">Ek Detaylar</h3>
+        <ul id="detailsList" class="space-y-2 text-sm text-slate-700"></ul>
+      </div>
+    </div>
+
+    <div id="emptyState" class="text-center py-16 text-slate-400">
+      <p class="text-base">Alan adı girin ve güçlü taramayı başlatın</p>
+    </div>
+  </main>
+
+  <footer class="text-center text-xs text-slate-400 py-8">
+    DomainGuard Full • VirusTotal + Safe Browsing + Spamhaus
+  </footer>
+
+  <script>
+    function cleanDomain(v) {
+      return v.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/.*$/,'');
+    }
+    function show(id){ document.getElementById(id).classList.remove('hidden'); }
+    function hide(id){ document.getElementById(id).classList.add('hidden'); }
+
+    function setBadge(score) {
+      const el = document.getElementById('adsenseBadge');
+      el.textContent = score;
+      if (score === 'Yüksek') el.className = 'px-3.5 py-1.5 rounded-full text-sm font-bold bg-green-100 text-green-700';
+      else if (score === 'Orta') el.className = 'px-3.5 py-1.5 rounded-full text-sm font-bold bg-amber-100 text-amber-700';
+      else el.className = 'px-3.5 py-1.5 rounded-full text-sm font-bold bg-red-100 text-red-700';
+    }
+
+    function statusRow(name, isClean, extra = '') {
+      const color = isClean === null ? 'bg-slate-100 text-slate-600' : (isClean ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700');
+      const text = isClean === null ? 'Bilinmiyor' : (isClean ? 'Temiz' : 'Riskli');
+      return `
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="font-medium text-slate-800">${name}</span>
+            ${extra ? `<div class="text-xs text-slate-500 mt-0.5">${extra}</div>` : ''}
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full font-semibold ${color}">${text}</span>
+        </div>`;
+    }
+
+    async function startCheck() {
+      const domain = cleanDomain(document.getElementById('domainInput').value);
+      if (!domain || !domain.includes('.')) {
+        alert('Geçerli bir alan adı girin (örnek: ornek.com)');
+        return;
+      }
+
+      hide('emptyState'); hide('resultBox'); hide('errorBox');
+      show('loading');
+      document.getElementById('checkBtn').disabled = true;
+
+      try {
+        const res = await fetch(`/api/check?domain=${encodeURIComponent(domain)}`);
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.error || 'Sunucu hatası');
+
+        render(data);
+        hide('loading');
+        show('resultBox');
+      } catch (err) {
+        document.getElementById('errorText').textContent = err.message;
+        hide('loading');
+        show('errorBox');
+      } finally {
+        document.getElementById('checkBtn').disabled = false;
+      }
+    }
+
+    function render(r) {
+      document.getElementById('resultDomain').textContent = r.domain;
+      setBadge(r.adsenseScore);
+      document.getElementById('resultSummary').textContent = r.summary;
+
+      document.getElementById('infoRegistered').textContent = r.isRegistered ? 'Kayıtlı' : 'Boşta';
+      document.getElementById('infoHistory').textContent = r.historyStatus;
+      document.getElementById('infoAge').textContent = r.ageDays != null ? (r.ageDays / 365).toFixed(1) + ' yıl' : '—';
+      document.getElementById('infoRegistrar').textContent = r.registrar || '—';
+
+      // Security
+      let extraVT = '';
+      if (r.virusTotalMalicious > 0 || r.virusTotalSuspicious > 0) {
+        extraVT = `Malicious: ${r.virusTotalMalicious} | Suspicious: ${r.virusTotalSuspicious}`;
+      }
+      document.getElementById('securityList').innerHTML =
+        statusRow('Google Safe Browsing', r.safeBrowsingClean) +
+        statusRow('VirusTotal', r.virusTotalClean, extraVT) +
+        statusRow('Spamhaus', r.spamhausClean);
+
+      // Wayback
+      document.getElementById('waybackList').innerHTML = (r.waybackNotes || [])
+        .map(n => `<li class="flex gap-2"><span class="text-indigo-500">•</span>${n}</li>`).join('');
+
+      // Details
+      document.getElementById('detailsList').innerHTML = (r.details || []).length
+        ? r.details.map(d => `<li class="flex gap-2"><span class="text-slate-400">•</span>${d}</li>`).join('')
+        : '<li class="text-slate-400">Ek detay yok</li>';
+    }
+  </script>
+</body>
+</html>
